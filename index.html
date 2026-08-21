@@ -1,0 +1,1298 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Microscope Table</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Space+Mono:wght@400;700&display=swap');
+
+:root{
+  --ink:#14171e; --ink2:#1b1f28; --ink3:#232834; --line:#333b49; --line2:#2a303b;
+  --bone:#e9e3d2; --bonedim:#9c977f; --faint:#5c6473;
+  --gold:#c6a24c; --ember:#b4503f; --oxblood:#241417; --sap:#7fa08c;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--ink); color:var(--bone);
+  font-family:'Space Mono', ui-monospace, Menlo, Consolas, monospace;
+  -webkit-font-smoothing:antialiased; line-height:1.5;
+}
+button{font-family:inherit; cursor:pointer}
+input,textarea,select{font-family:inherit}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif; font-weight:600; margin:0}
+.serif{font-family:'Fraunces',Georgia,serif}
+.mono{font-family:'Space Mono',monospace}
+.hide{display:none !important}
+
+/* ---------- shared bits ---------- */
+.eyebrow{font-size:10.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--gold)}
+.field-label{font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--bonedim); display:block; margin-bottom:6px}
+.txt, .ta, select.txt{
+  width:100%; background:var(--ink); border:1px solid var(--line); border-radius:2px;
+  color:var(--bone); font-size:13px; padding:9px 11px;
+}
+.ta{min-height:70px; resize:vertical; line-height:1.5}
+.txt:focus,.ta:focus{outline:none; border-color:var(--gold)}
+.txt::placeholder,.ta::placeholder{color:#4d5563}
+
+.btn{
+  background:none; border:1px solid var(--line); color:var(--bone); border-radius:2px;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:9px 14px;
+}
+.btn:hover{border-color:var(--bone)}
+.btn-gold{background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:700}
+.btn-gold:hover{filter:brightness(1.08)}
+.btn-ghost{border-color:transparent; color:var(--bonedim); padding:6px 8px}
+.btn-ghost:hover{color:var(--bone); border-color:transparent}
+.btn:disabled{opacity:.4; cursor:default}
+
+.tone-pill{font-size:10px; letter-spacing:.1em; text-transform:uppercase; padding:2px 8px; border-radius:2px; border:1px solid}
+.pill-light{background:var(--bone); color:#20242c; border-color:#cfc8b2}
+.pill-dark{background:var(--oxblood); color:#e9c9be; border-color:#3a2226}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1160px; margin:0 auto; padding:0 20px}
+
+/* ---------- SETUP ---------- */
+#setup{max-width:680px; margin:0 auto; padding:44px 22px 80px}
+#setup .eyebrow{margin-bottom:8px}
+#setup h1{font-size:clamp(34px,6vw,50px); line-height:1; letter-spacing:-.01em; margin-bottom:10px}
+#setup .lede{color:var(--bonedim); font-size:13px; max-width:52ch; margin-bottom:34px}
+.setup-block{border:1px solid var(--line); border-radius:3px; background:var(--ink2); padding:20px; margin-bottom:18px}
+.setup-block h2{font-size:15px; letter-spacing:.02em; margin-bottom:4px}
+.setup-block .sub{font-size:11.5px; color:var(--bonedim); margin-bottom:14px; line-height:1.55}
+.row{display:flex; gap:10px}
+.row .txt{flex:1}
+.mini-list{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:6px}
+.mini-item{display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--ink); border:1px solid var(--line2); border-radius:2px; font-size:13px}
+.mini-item .grow{flex:1}
+.mini-item .no{color:var(--gold); font-weight:700; font-size:12px}
+.mini-item .x{background:none;border:none;color:var(--bonedim);font-size:16px;padding:0 4px}
+.mini-item .x:hover{color:var(--ember)}
+.badge{font-size:9px; letter-spacing:.14em; text-transform:uppercase; padding:2px 6px; border-radius:2px}
+.badge-ai{background:rgba(127,160,140,.16); color:var(--sap); border:1px solid rgba(127,160,140,.4)}
+.badge-human{background:rgba(198,162,76,.14); color:var(--gold); border:1px solid rgba(198,162,76,.35)}
+.yesno{display:flex; gap:8px}
+.yesno button{flex:1}
+.seg{border:1px solid var(--line); background:var(--ink); color:var(--bonedim); border-radius:2px; padding:8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase}
+.seg[data-on="true"]{background:var(--ink3); color:var(--bone); border-color:var(--gold)}
+.start-row{display:flex; justify-content:flex-end; margin-top:8px}
+.err{color:var(--ember); font-size:11.5px; margin-top:10px; min-height:14px}
+
+/* ---------- TOP BAR ---------- */
+#topbar{position:sticky; top:0; z-index:20; background:linear-gradient(var(--ink),rgba(20,23,30,.92)); backdrop-filter:blur(4px); border-bottom:1px solid var(--line); padding:12px 0}
+#topbar .wrap{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.bp-mini{font-family:'Fraunces',serif; font-size:15px; color:var(--bone); flex:1; min-width:200px}
+.bp-mini span{color:var(--faint); font-size:11px; font-family:'Space Mono',monospace; letter-spacing:.08em; text-transform:uppercase; display:block}
+.turnstate{display:flex; align-items:center; gap:14px; font-size:11px; letter-spacing:.06em}
+.turnstate .k{color:var(--faint); text-transform:uppercase; letter-spacing:.16em; font-size:9.5px}
+.turnstate .v{color:var(--bone)}
+.turnstate .focus-v{color:var(--gold); font-family:'Fraunces',serif; font-size:14px; letter-spacing:0}
+.top-actions{display:flex; gap:8px}
+
+/* ---------- MAIN GRID ---------- */
+#game{padding-bottom:80px}
+.grid{display:grid; grid-template-columns:1fr 300px; gap:26px; align-items:start; margin-top:24px}
+@media(max-width:900px){ .grid{grid-template-columns:1fr} .side{order:-1} }
+
+/* prompt banner */
+.prompt{border:1px solid var(--gold); background:rgba(198,162,76,.07); border-radius:3px; padding:14px 16px; margin-bottom:20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.prompt .who{font-family:'Fraunces',serif; font-size:17px}
+.prompt .ask{font-size:12px; color:var(--bonedim); flex:1; min-width:180px; line-height:1.5}
+.prompt.ai{border-color:var(--sap); background:rgba(127,160,140,.07)}
+
+/* ---------- TIMELINE ---------- */
+.timeline{position:relative; padding-left:26px}
+.timeline:before{content:""; position:absolute; left:7px; top:6px; bottom:6px; width:1px; background:var(--line)}
+.insert{margin:2px 0 2px -26px; padding-left:26px}
+.insert button{background:none; border:1px dashed var(--line2); color:var(--faint); width:100%; text-align:left; padding:5px 10px; border-radius:2px; font-size:10px; letter-spacing:.14em; text-transform:uppercase}
+.insert button:hover{border-color:var(--gold); color:var(--gold)}
+
+.period{position:relative; margin:10px 0 16px; border:1px solid var(--line); border-radius:3px; background:var(--ink2)}
+.period:before{content:""; position:absolute; left:-23px; top:20px; width:11px; height:11px; border-radius:50%; background:var(--ink); border:2px solid var(--gold)}
+.period.dark:before{border-color:var(--ember)}
+.node-head{padding:14px 16px 12px}
+.node-title{font-size:19px; line-height:1.15; letter-spacing:-.005em; margin-bottom:6px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+.node-title .t{flex:1}
+.node-desc{font-size:12.5px; color:var(--bonedim); line-height:1.55}
+.author{font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+.author b{color:var(--sap); font-weight:400}
+.author.human b{color:var(--gold)}
+
+.events{padding:0 14px 12px 26px; position:relative}
+.events:before{content:""; position:absolute; left:9px; top:0; bottom:10px; width:1px; background:var(--line2)}
+.event{position:relative; margin:8px 0; border-left:2px solid var(--line); padding:8px 0 8px 14px}
+.event.dark{border-left-color:var(--ember)}
+.event.light{border-left-color:var(--sap)}
+.event .node-title{font-size:15px}
+.event .node-desc{font-size:12px}
+
+.scenes{margin:8px 0 2px; padding-left:12px; display:flex; flex-direction:column; gap:8px}
+.scene{background:var(--ink3); border:1px solid var(--line2); border-radius:2px; padding:10px 12px}
+.scene .q{font-size:12px; color:var(--gold); margin-bottom:5px}
+.scene .q b{color:var(--faint); font-weight:400; text-transform:uppercase; letter-spacing:.1em; font-size:9px; display:block; margin-bottom:2px}
+.scene .a{font-family:'Fraunces',serif; font-size:14px; line-height:1.4}
+.scene .setting{font-size:10.5px; color:var(--faint); margin-top:6px}
+
+.addbar{display:flex; gap:6px; margin-top:8px}
+.addbar button{background:none; border:1px solid var(--line2); color:var(--faint); font-size:10px; letter-spacing:.1em; text-transform:uppercase; padding:5px 10px; border-radius:2px}
+.addbar button:hover:not(:disabled){border-color:var(--gold); color:var(--gold)}
+
+/* ---------- SIDE PANELS ---------- */
+.side{display:flex; flex-direction:column; gap:18px; position:sticky; top:74px}
+.panel{border:1px solid var(--line); border-radius:3px; background:var(--ink2)}
+.panel h3{font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--bone); padding:12px 14px; border-bottom:1px solid var(--line2); display:flex; justify-content:space-between; align-items:center}
+.panel .body{padding:12px 14px}
+.pal-cols{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.pal-h{font-size:10px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:6px}
+.pal-yes{color:var(--sap)} .pal-no{color:var(--ember)}
+.pal-list{list-style:none; margin:0; padding:0; font-size:12px; display:flex; flex-direction:column; gap:4px}
+.pal-list li{line-height:1.35; padding:3px 0; border-bottom:1px dotted var(--line2)}
+.pal-add{display:flex; gap:6px; margin-top:10px}
+.pal-add .txt{padding:6px 8px; font-size:11.5px}
+.pal-add select{width:auto; padding:6px 6px; font-size:11px; background:var(--ink); color:var(--bone); border:1px solid var(--line); border-radius:2px}
+.leg-list{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:8px}
+.leg-list li{line-height:1.4;padding-left:14px;position:relative}
+.leg-list li:before{content:"✦";position:absolute;left:0;color:var(--gold);font-size:10px;top:2px}
+.leg-list .by{font-size:9px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase}
+.log{max-height:240px; overflow:auto; font-size:11px; color:var(--bonedim); display:flex; flex-direction:column; gap:6px}
+.log .l b{color:var(--bone)}
+.log .l .tag{color:var(--faint)}
+.empty-note{font-size:11.5px; color:var(--faint); line-height:1.5}
+
+/* ---------- MODAL ---------- */
+.modal-bg{position:fixed; inset:0; background:rgba(8,10,14,.72); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px}
+.modal{background:var(--ink2); border:1px solid var(--line); border-radius:4px; width:100%; max-width:520px; max-height:90vh; overflow:auto; padding:24px}
+.modal h2{font-size:20px; margin-bottom:4px}
+.modal .sub{font-size:11.5px; color:var(--bonedim); margin-bottom:18px}
+.modal .fld{margin-bottom:14px}
+.modal-actions{display:flex; justify-content:space-between; gap:10px; margin-top:22px}
+.tone-choose{display:flex; gap:8px}
+.tone-choose button{flex:1}
+
+/* thinking dots */
+.thinking{display:inline-flex; gap:3px; align-items:center}
+.thinking i{width:5px;height:5px;border-radius:50%;background:var(--sap);animation:blink 1s infinite}
+.thinking i:nth-child(2){animation-delay:.2s} .thinking i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink3);border:1px solid var(--ember);color:#e2b7ae;padding:10px 16px;border-radius:3px;font-size:12px;z-index:60;max-width:90vw}
+
+/* mode switch + shared table */
+.mode-switch{display:flex;gap:8px;margin-bottom:22px}
+.mode-switch .seg{flex:1;padding:11px}
+.shared-opts{border:1px solid var(--sap);border-radius:3px;background:rgba(127,160,140,.06);padding:18px;margin-bottom:18px}
+.shared-opts h2{font-size:15px;margin-bottom:4px}
+.hj-toggle{display:flex;gap:8px;margin:12px 0}
+.hj-toggle .seg{flex:1}
+.code-badge{font-family:'Fraunces',serif;font-size:24px;letter-spacing:.28em;color:var(--gold);background:var(--ink);border:1px dashed var(--gold);border-radius:3px;padding:10px 16px;display:inline-block;margin-top:6px}
+.identity{display:flex;align-items:center;gap:10px;font-size:11px}
+.identity .k{color:var(--faint);text-transform:uppercase;letter-spacing:.16em;font-size:9.5px}
+.identity select{background:var(--ink);color:var(--bone);border:1px solid var(--line);border-radius:2px;font-size:11px;padding:5px 8px;font-family:inherit}
+.roomcode{font-family:'Fraunces',serif;color:var(--gold);letter-spacing:.22em;font-size:15px}
+.waiting{color:var(--faint);font-size:12px;display:flex;align-items:center;gap:8px}
+.beta{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--sap);border:1px solid rgba(127,160,140,.4);border-radius:2px;padding:1px 6px;margin-left:6px}
+
+/* suggestions */
+.suggest{border-color:rgba(127,160,140,.5);color:var(--sap);display:inline-flex;align-items:center;gap:8px}
+.suggest:hover:not(:disabled){border-color:var(--sap);background:rgba(127,160,140,.08)}
+.modal .suggest{margin-bottom:10px}
+.picker{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.opt{text-align:left;background:var(--ink);border:1px solid var(--line);border-radius:3px;padding:10px 12px;color:var(--bone);display:flex;flex-direction:column;gap:3px}
+.opt:hover{border-color:var(--sap)}
+.opt.sel{border-color:var(--gold);background:var(--ink3)}
+.opt-t{font-family:'Fraunces',serif;font-size:15px;line-height:1.22}
+.opt-d{font-size:12px;color:var(--bonedim);line-height:1.4}
+.opt .tone-pill{align-self:flex-start;margin-top:3px}
+.picker-empty{font-size:11.5px;color:var(--faint);margin-bottom:12px}
+.picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 16px}
+.btn.sm{font-size:10px;padding:6px 10px}
+.ask-col{flex:1;min-width:200px;display:flex;flex-direction:column;gap:9px}
+.passes-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.passes-ctrl .k{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.pass-choose{display:inline-flex;gap:4px}
+.pseg{background:var(--ink);border:1px solid var(--line);color:var(--bonedim);border-radius:2px;font-size:12px;font-family:inherit;padding:4px 10px;cursor:pointer}
+.pseg[data-on="true"]{border-color:var(--gold);color:var(--bone);background:var(--ink3)}
+.pass-total{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.passes-fixed{font-size:12px;color:var(--bonedim)}
+.btn.sm.addpass{margin-left:2px}
+.foot-count{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:6px}
+.foot-count select{background:var(--ink);color:var(--bone);border:1px solid var(--line);border-radius:2px;font-size:11px;padding:4px 6px;font-family:inherit}
+.thinking-inline{display:inline-flex;gap:3px}
+.thinking-inline i{width:5px;height:5px;border-radius:50%;background:var(--sap);animation:blink 1s infinite}
+.thinking-inline i:nth-child(2){animation-delay:.2s}.thinking-inline i:nth-child(3){animation-delay:.4s}
+
+/* story overlay */
+.story-overlay{position:fixed;inset:0;background:rgba(8,10,14,.86);z-index:70;overflow:auto;padding:40px 20px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.story-loading{max-width:760px;margin:0 auto;text-align:center;color:var(--bonedim);padding:90px 20px;font-family:'Fraunces',serif;font-size:19px}
+.story-doc{max-width:760px;margin:0 auto;background:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:40px 44px 40px}
+.story-title{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:8px 0 8px}
+.story-bp{font-size:13px;color:var(--bonedim);font-style:italic;margin-bottom:28px;font-family:'Fraunces',serif}
+.story-prose{font-family:'Fraunces',serif;font-size:16.5px;line-height:1.66;color:var(--bone)}
+.story-prose p{margin:0 0 16px}
+.story-recap{margin-top:32px;border-top:1px solid var(--line);padding-top:24px}
+.story-recap h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
+.recap-p{margin-bottom:16px;padding-left:14px;border-left:2px solid var(--line)}
+.recap-p.dark{border-left-color:var(--ember)} .recap-p.light{border-left-color:var(--sap)}
+.recap-pt{font-family:'Fraunces',serif;font-size:17px}
+.recap-meta{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:2px 0 6px}
+.recap-e{font-size:13px;margin:6px 0 6px 12px}.recap-e .t{font-family:'Fraunces',serif}
+.recap-s{font-size:12px;color:var(--bonedim);margin:3px 0 3px 22px;line-height:1.45}
+.story-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:28px}
+</style>
+
+<!-- ========================= SETUP ========================= -->
+<div id="setup">
+  <div class="eyebrow">a table for two, or one, plus the machine</div>
+  <h1>Microscope Table</h1>
+  <p class="lede">Build a history out of order across a shared timeline. Seat as many human or AI players as you like — everyone takes turns, no one discusses first, and no one may overrule what another player has set down.</p>
+
+  <div class="mode-switch">
+    <button class="seg" data-on="true" id="modeLocal" onclick="setMode('local')">Same screen</button>
+    <button class="seg" id="modeShared" onclick="setMode('shared')">Shared table<span class="beta">beta</span></button>
+  </div>
+
+  <div id="sharedOpts" class="shared-opts hide">
+    <div class="hj-toggle">
+      <button class="seg" data-on="true" id="hjHost" onclick="setHJ('host')">Host a new table</button>
+      <button class="seg" id="hjJoin" onclick="setHJ('join')">Join with a code</button>
+    </div>
+
+    <div id="hostNote">
+      <p class="sub">You'll set up the history and the seats below, then get a room code to read out. Add a human seat for each person who'll join — they claim a seat by name once they open the shared link.</p>
+    </div>
+
+    <div id="joinPanel" class="hide">
+      <p class="sub">Enter the code your host gave you. You'll pick your seat once the table loads.</p>
+      <div class="row" style="margin-bottom:10px">
+        <input id="joinCode" class="txt" placeholder="Room code (e.g. VANE)" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')joinLoad()"/>
+        <button class="btn btn-gold" onclick="joinLoad()">Load table →</button>
+      </div>
+      <div id="seatPick" class="hide">
+        <label class="field-label">Take a seat</label>
+        <div class="row">
+          <select id="seatSelect" class="txt"></select>
+          <button class="btn btn-gold" onclick="confirmSeat()">Sit down →</button>
+        </div>
+      </div>
+      <div class="err" id="joinErr"></div>
+    </div>
+  </div>
+
+  <div id="hostSetup">
+  <div class="setup-block">
+    <h2>The Big Picture</h2>
+    <p class="sub">One line for the whole arc of history. The rise and fall of something. This is the only thing you all agree on.</p>
+    <input id="bp" class="txt" placeholder="e.g. A drowned people rebuild on the bones of the old world, and forget why they fear the sea." />
+  </div>
+
+  <div class="setup-block">
+    <h2>Players</h2>
+    <p class="sub">Add the people at the table, and any AI players. AI players take full turns on their own — they'll write real history, honor the Palette, and never argue with yours.</p>
+    <div class="row">
+      <input id="pname" class="txt" placeholder="Player name" onkeydown="if(event.key==='Enter')addPlayer('human')" />
+      <button class="btn" onclick="addPlayer('human')">+ Human</button>
+      <button class="btn" onclick="addPlayer('ai')">+ AI</button>
+    </div>
+    <ul id="playerList" class="mini-list"></ul>
+  </div>
+
+  <div class="setup-block">
+    <h2>Bookends</h2>
+    <p class="sub">The first and last Periods of history. Everything you build will fall between them. Give each a tone — bright or bleak.</p>
+    <div class="fld">
+      <label class="field-label">First Period · the beginning</label>
+      <input id="startTitle" class="txt" placeholder="e.g. The Tide Comes In" style="margin-bottom:8px" />
+      <div class="tone-choose">
+        <button class="seg" data-on="true" onclick="setBookTone('start','light',this)">Light</button>
+        <button class="seg" onclick="setBookTone('start','dark',this)">Dark</button>
+      </div>
+    </div>
+    <div class="fld">
+      <label class="field-label">Last Period · the end</label>
+      <input id="endTitle" class="txt" placeholder="e.g. What the Deep Remembers" style="margin-bottom:8px" />
+      <div class="tone-choose">
+        <button class="seg" onclick="setBookTone('end','light',this)">Light</button>
+        <button class="seg" data-on="true" onclick="setBookTone('end','dark',this)">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-block">
+    <h2>Palette <span style="font-weight:400;font-size:11px;color:var(--bonedim)">(optional)</span></h2>
+    <p class="sub">Yes for things that belong; No for things that don't. Anyone may add more mid-game. Leave it empty to decide as you go.</p>
+    <div class="pal-add">
+      <select id="palKind"><option value="yes">Yes —</option><option value="no">No —</option></select>
+      <input id="palText" class="txt" placeholder="e.g. no true magic / yes, the sea is sentient" onkeydown="if(event.key==='Enter')addPaletteSetup()" />
+      <button class="btn" onclick="addPaletteSetup()">Add</button>
+    </div>
+    <div class="pal-cols" style="margin-top:14px">
+      <div><div class="pal-h pal-yes">Yes</div><ul id="palYesSetup" class="pal-list"></ul></div>
+      <div><div class="pal-h pal-no">No</div><ul id="palNoSetup" class="pal-list"></ul></div>
+    </div>
+  </div>
+
+  <div class="err" id="setupErr"></div>
+  <div class="start-row"><button class="btn btn-gold" onclick="startGame()">Open the table →</button></div>
+  </div><!-- /hostSetup -->
+</div>
+
+<!-- ========================= GAME ========================= -->
+<div id="game" class="hide">
+  <div id="topbar"><div class="wrap">
+    <div class="bp-mini"><span>The Big Picture</span><em id="bpMini" style="font-style:normal"></em></div>
+    <div class="turnstate">
+      <div><div class="k">Round</div><div class="v" id="roundNum">1</div></div>
+      <div><div class="k">Lens</div><div class="v" id="lensName">—</div></div>
+      <div><div class="k">Focus</div><div class="v focus-v" id="focusVal">—</div></div>
+    </div>
+    <div class="identity hide" id="identityBar">
+      <div><div class="k">Room</div><div class="roomcode" id="roomCode">—</div></div>
+      <div><div class="k">You are</div>
+        <select id="seatMine" onchange="setMySeat(this.value)"></select>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-gold" onclick="weaveStory()">✦ Weave the story</button>
+      <button class="btn btn-ghost" onclick="requestReset()">Reset</button>
+    </div>
+  </div></div>
+
+  <div class="wrap">
+    <div id="promptBanner"></div>
+    <div class="grid">
+      <div id="timelineCol"><div class="timeline" id="timeline"></div></div>
+      <div class="side">
+        <div class="panel">
+          <h3>Palette</h3>
+          <div class="body">
+            <div class="pal-cols">
+              <div><div class="pal-h pal-yes">Yes</div><ul id="palYes" class="pal-list"></ul></div>
+              <div><div class="pal-h pal-no">No</div><ul id="palNo" class="pal-list"></ul></div>
+            </div>
+            <div class="pal-add">
+              <select id="palKind2"><option value="yes">Yes</option><option value="no">No</option></select>
+              <input id="palText2" class="txt" placeholder="add a rule" onkeydown="if(event.key==='Enter')addPaletteLive()" />
+              <button class="btn" onclick="addPaletteLive()">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Legacies</h3>
+          <div class="body"><ul id="legList" class="leg-list"></ul>
+            <div id="legEmpty" class="empty-note">Threads worth returning to. The Lens flags one at the close of each round.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>History log</h3>
+          <div class="body"><div id="log" class="log"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalMount"></div>
+<div id="toastMount"></div>
+<div id="storyMount"></div>
+
+<script>
+/* ================= state ================= */
+let S = null;
+const uid = () => Math.random().toString(36).slice(2,9);
+const setup = { players:[], palette:{yes:[],no:[]}, bookTone:{start:'light',end:'dark'} };
+
+/* ---- multiplayer device state ---- */
+let MYNAME = null;      // the seat this device has claimed (null = host/loose/spectator)
+let POLL = null;        // polling interval handle
+let _aiBusy = false;    // pause polling while an AI turn is in flight
+let hostMode = 'local'; // 'local' | 'shared'
+let hjMode = 'host';    // 'host' | 'join'
+
+function setMode(m){
+  hostMode = m;
+  document.getElementById('modeLocal').dataset.on = (m==='local');
+  document.getElementById('modeShared').dataset.on = (m==='shared');
+  document.getElementById('sharedOpts').classList.toggle('hide', m!=='shared');
+  if(m==='shared') setHJ(hjMode);
+  else { document.getElementById('hostSetup').classList.remove('hide'); }
+}
+function setHJ(v){
+  hjMode = v;
+  document.getElementById('hjHost').dataset.on = (v==='host');
+  document.getElementById('hjJoin').dataset.on = (v==='join');
+  document.getElementById('hostNote').classList.toggle('hide', v!=='host');
+  document.getElementById('joinPanel').classList.toggle('hide', v!=='join');
+  // host still needs the setup blocks; join hides them
+  document.getElementById('hostSetup').classList.toggle('hide', v!=='host');
+}
+function generateCode(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ'; let c='';
+  for(let i=0;i<4;i++) c+=A[Math.floor(Math.random()*A.length)];
+  return c;
+}
+function mayAct(seatName){
+  if(!S || S.mode!=='shared') return true;   // same-screen: anyone at the device acts
+  if(MYNAME===null) return true;             // host / unclaimed: loose control
+  return MYNAME===seatName;                  // otherwise only your own seat
+}
+
+/* ---------- setup interactions ---------- */
+function addPlayer(kind){
+  const el = document.getElementById('pname');
+  let name = el.value.trim();
+  if(kind==='ai' && !name){ name = 'Oracle ' + (setup.players.filter(p=>p.kind==='ai').length+1); }
+  if(!name){ el.focus(); return; }
+  setup.players.push({id:uid(), name, kind});
+  el.value=''; el.focus(); renderPlayers();
+}
+function removePlayer(id){ setup.players = setup.players.filter(p=>p.id!==id); renderPlayers(); }
+function renderPlayers(){
+  const ul = document.getElementById('playerList');
+  ul.innerHTML = setup.players.map(p=>`
+    <li class="mini-item">
+      <span class="grow">${esc(p.name)}</span>
+      <span class="badge ${p.kind==='ai'?'badge-ai':'badge-human'}">${p.kind==='ai'?'AI player':'human'}</span>
+      <button class="x" onclick="removePlayer('${p.id}')">×</button>
+    </li>`).join('');
+}
+function setBookTone(which,tone,btn){
+  setup.bookTone[which]=tone;
+  [...btn.parentNode.children].forEach(b=>b.dataset.on='false');
+  btn.dataset.on='true';
+}
+function addPaletteSetup(){
+  const kind=document.getElementById('palKind').value;
+  const t=document.getElementById('palText').value.trim();
+  if(!t)return;
+  setup.palette[kind].push(t);
+  document.getElementById('palText').value='';
+  renderPaletteSetup();
+}
+function renderPaletteSetup(){
+  const mk=(arr,kind)=>arr.map((x,i)=>`<li>${esc(x)} <button class="x" style="float:right" onclick="delPalSetup('${kind}',${i})">×</button></li>`).join('');
+  document.getElementById('palYesSetup').innerHTML=mk(setup.palette.yes,'yes');
+  document.getElementById('palNoSetup').innerHTML=mk(setup.palette.no,'no');
+}
+function delPalSetup(kind,i){ setup.palette[kind].splice(i,1); renderPaletteSetup(); }
+
+function startGame(){
+  const err=document.getElementById('setupErr');
+  const bp=document.getElementById('bp').value.trim();
+  const st=document.getElementById('startTitle').value.trim();
+  const en=document.getElementById('endTitle').value.trim();
+  if(!bp){ err.textContent='The Big Picture needs one line before you begin.'; return; }
+  if(setup.players.length<1){ err.textContent='Seat at least one player (add an AI if you want to watch it build solo).'; return; }
+  if(!st||!en){ err.textContent='Both bookend Periods need a title.'; return; }
+  S = {
+    bigPicture:bp,
+    players:setup.players.map(p=>({...p})),
+    palette:{yes:[...setup.palette.yes], no:[...setup.palette.no]},
+    periods:[
+      {id:uid(), title:st, desc:'', tone:setup.bookTone.start, author:'—', bookend:'start', events:[]},
+      {id:uid(), title:en, desc:'', tone:setup.bookTone.end, author:'—', bookend:'end', events:[]},
+    ],
+    legacies:[],
+    log:[],
+    round:1, lensIndex:0, phase:'focus', focus:'', turnQueue:[], turnPos:0,
+    passesPlanned:1, pass:1,
+    mode: (hostMode==='shared' ? 'shared' : 'local'), code:null, rev:0,
+  };
+  beginRound();
+  if(S.mode==='shared'){
+    if(!window.storage){
+      S.mode='local';
+      toast('Sharing needs to run inside Claude with the page shared to others. Starting a same-screen table instead.');
+    } else {
+      S.code = generateCode();
+      MYNAME = null; // host keeps loose control until they claim a seat
+    }
+  }
+  document.getElementById('setup').classList.add('hide');
+  document.getElementById('game').classList.remove('hide');
+  saveState();
+  startPolling();
+  renderAll();
+}
+
+/* ================= round / turn engine ================= */
+function beginRound(){
+  S.phase='focus';
+  S.focus='';
+  if(!S.passesPlanned) S.passesPlanned=1; // times around the table; carries over, default 1
+  S.pass=1;                               // which trip around we're on
+  // turn queue for the ADD phase: everyone, starting to the Lens's left
+  const n=S.players.length;
+  S.turnQueue=[];
+  for(let i=0;i<n;i++){ S.turnQueue.push((S.lensIndex + i) % n); }
+  S.turnPos=0;
+}
+function setPasses(v){ if(!S) return; S.passesPlanned=Math.max(1,Math.min(8,v)); saveState(); renderAll(); }
+function addPass(){ if(!S) return; S.passesPlanned=Math.min(8,(S.passesPlanned||1)+1); saveState(); renderAll(); }
+function passLabel(){ const n=S.players.length, p=S.passesPlanned||1; return `${p}× around · ${p*n} turn${p*n!==1?'s':''}`; }
+function passesSelect(){
+  const p=S.passesPlanned||1, n=S.players.length;
+  const opts=[1,2,3,4,5].map(v=>`<button type="button" class="pseg" data-on="${v===p}" onclick="setPasses(${v})">${v}</button>`).join('');
+  return `<span class="pass-choose">${opts}</span><span class="pass-total">${p*n} turn${p*n!==1?'s':''} total</span>`;
+}
+function roundProgress(){
+  const perPass=S.turnQueue.length;
+  const left=(perPass - S.turnPos) + (S.passesPlanned - S.pass)*perPass;
+  return `pass ${S.pass}/${S.passesPlanned} · ${left} turn${left!==1?'s':''} left`;
+}
+function canControlRound(){ return (S.mode!=='shared') || MYNAME===null || MYNAME===lensPlayer().name; }
+function lensPlayer(){ return S.players[S.lensIndex]; }
+function currentPlayer(){
+  if(S.phase==='focus'||S.phase==='legacy') return lensPlayer();
+  return S.players[S.turnQueue[S.turnPos]];
+}
+function advanceTurn(){
+  S.turnPos++;
+  if(S.turnPos >= S.turnQueue.length){
+    if(S.pass < S.passesPlanned){ S.pass++; S.turnPos=0; }  // go around again
+    else { S.phase='legacy'; }
+  }
+  saveState(); renderAll();
+}
+function finishFocus(focusText){
+  S.focus=focusText;
+  S.phase='add';
+  logLine(lensPlayer(), `set the Focus`, focusText);
+  saveState(); renderAll();
+}
+function finishLegacy(){
+  // rotate lens
+  S.lensIndex = (S.lensIndex + 1) % S.players.length;
+  S.round++;
+  beginRound();
+  saveState(); renderAll();
+}
+function skipLegacy(){
+  logLine(lensPlayer(),'passed on a Legacy','');
+  finishLegacy();
+}
+
+/* ================= applying moves ================= */
+function addPeriodAt(where, afterId, data, author){
+  const p={id:uid(), title:data.title, desc:data.description||'', tone:data.tone||'light', author, events:[]};
+  let idx;
+  if(where==='start') idx=0;
+  else if(where==='end') idx=S.periods.length;
+  else if(where==='after'){ idx = S.periods.findIndex(x=>x.id===afterId)+1; if(idx<=0) idx=S.periods.length; }
+  else idx=S.periods.length-1; // default: just before the end bookend
+  if(where===undefined||where===null) idx=Math.max(1,S.periods.length-1);
+  S.periods.splice(idx,0,p);
+  logLine({name:author}, 'added a Period', data.title, data.tone);
+  return p.id;
+}
+function addEvent(periodId, data, author){
+  const p=S.periods.find(x=>x.id===periodId); if(!p) return;
+  p.events.push({id:uid(), title:data.title, desc:data.description||'', tone:data.tone||'light', author, scenes:[]});
+  logLine({name:author}, 'added an Event', data.title, data.tone);
+}
+function addScene(periodId, eventId, data, author){
+  let ev=null;
+  if(eventId){ for(const p of S.periods){ const e=p.events.find(x=>x.id===eventId); if(e){ev=e;break;} } }
+  if(!ev && periodId){ const p=S.periods.find(x=>x.id===periodId); if(p){ if(!p.events.length){ p.events.push({id:uid(),title:'—',desc:'',tone:data.tone||'light',author,scenes:[]}); } ev=p.events[p.events.length-1]; } }
+  if(!ev) return;
+  ev.scenes.push({id:uid(), question:data.question||'', answer:data.answer||'', setting:data.setting||'', tone:data.tone||'light', author});
+  logLine({name:author}, 'played a Scene', data.question||data.answer||'', data.tone);
+}
+
+/* ================= human turns via modal ================= */
+function openAdd(kind, ctx){
+  const p = currentPlayer();
+  if(p.kind!=='human'){ toast(`It's ${p.name}'s turn — let the AI play.`); return; }
+  if(!mayAct(p.name)){ toast(`It's ${p.name}'s turn on their own device.`); return; }
+  const titleLabel = kind==='scene' ? 'The question this Scene answers' : (kind==='period'?'Period title':'Event title');
+  let extra='';
+  if(kind==='scene'){
+    extra = `
+      <div class="fld"><label class="field-label">Where / who is present</label><input id="m_setting" class="txt" placeholder="the setting and the people in it"/></div>
+      <div class="fld"><label class="field-label">The answer — what happens</label><textarea id="m_answer" class="ta" placeholder="Resolve the question in the fiction."></textarea></div>`;
+  } else {
+    extra = `<div class="fld"><label class="field-label">Description <span style="color:var(--faint)">(optional)</span></label><textarea id="m_desc" class="ta" placeholder="A sentence or two."></textarea></div>`;
+  }
+  showModal(`
+    <h2>${kind==='period'?'New Period':kind==='event'?'New Event':'New Scene'}</h2>
+    <div class="sub">You're playing this as <b style="color:var(--gold)">${esc(p.name)}</b>. Just set it down — no need to check with anyone.</div>
+    <button class="btn suggest" onclick="suggestOptions('${kind}', this)">✦ Suggest ideas</button>
+    <div id="suggestPicker"></div>
+    <div class="fld"><label class="field-label">${titleLabel}</label><input id="m_title" class="txt" autofocus placeholder="${kind==='scene'?'What we want to know…':'A name for it'}"/></div>
+    ${extra}
+    <div class="fld"><label class="field-label">Tone</label>
+      <div class="tone-choose">
+        <button class="seg" data-tone="light" data-on="true" onclick="pickModalTone(this)">Light</button>
+        <button class="seg" data-tone="dark" onclick="pickModalTone(this)">Dark</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="submitAdd('${kind}', ${JSON.stringify(ctx||{}).replace(/"/g,'&quot;')})">Set it down</button>
+    </div>
+  `);
+  window._modalTone='light';
+}
+function pickModalTone(btn){
+  window._modalTone=btn.dataset.tone;
+  [...btn.parentNode.children].forEach(b=>b.dataset.on='false');
+  btn.dataset.on='true';
+}
+function submitAdd(kind, ctx){
+  const title=(document.getElementById('m_title').value||'').trim();
+  if(!title){ document.getElementById('m_title').focus(); return; }
+  const tone=window._modalTone||'light';
+  const author=currentPlayer().name;
+  if(kind==='period'){
+    const desc=(document.getElementById('m_desc').value||'').trim();
+    addPeriodAt(ctx.where||'after', ctx.afterId||null, {title,description:desc,tone}, author);
+  } else if(kind==='event'){
+    const desc=(document.getElementById('m_desc').value||'').trim();
+    addEvent(ctx.periodId, {title,description:desc,tone}, author);
+  } else {
+    const setting=(document.getElementById('m_setting').value||'').trim();
+    const answer=(document.getElementById('m_answer').value||'').trim();
+    addScene(ctx.periodId, ctx.eventId||null, {question:title,answer,setting,tone}, author);
+  }
+  closeModal();
+  if(S.phase==='add') advanceTurn(); else { saveState(); renderAll(); }
+}
+
+/* human focus + legacy */
+function openFocusInput(){
+  const p=lensPlayer();
+  if(p.kind!=='human') return;
+  showModal(`
+    <h2>Set the Focus</h2>
+    <div class="sub"><b style="color:var(--gold)">${esc(p.name)}</b> holds the Lens. Name what this round circles — a person, a place, an institution, a question, a recurring idea.</div>
+    <button class="btn suggest" onclick="suggestOptions('focus', this)">✦ Suggest Foci</button>
+    <div id="suggestPicker"></div>
+    <div class="fld"><input id="m_focus" class="txt" autofocus placeholder="e.g. the drowned cathedral / the Vane bloodline / why they burn the maps"/></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-gold" onclick="submitFocus()">Open the round</button></div>
+  `);
+}
+function submitFocus(){
+  const t=(document.getElementById('m_focus').value||'').trim();
+  if(!t){document.getElementById('m_focus').focus();return;}
+  closeModal(); finishFocus(t);
+}
+function openLegacyInput(){
+  const p=lensPlayer();
+  if(p.kind!=='human') return;
+  showModal(`
+    <h2>Close the round</h2>
+    <div class="sub"><b style="color:var(--gold)">${esc(p.name)}</b> flags a Legacy — a thread to return to later. Optional, but the history is richer for them.</div>
+    <button class="btn suggest" onclick="suggestOptions('legacy', this)">✦ Suggest Legacies</button>
+    <div id="suggestPicker"></div>
+    <div class="fld"><input id="m_leg" class="txt" autofocus placeholder="Something you want to see revisited"/></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal();skipLegacy()">Skip</button>
+    <button class="btn btn-gold" onclick="submitLegacy()">Flag it & pass the Lens</button></div>
+  `);
+}
+function submitLegacy(){
+  const t=(document.getElementById('m_leg').value||'').trim();
+  closeModal();
+  if(t){ S.legacies.push({id:uid(), text:t, author:lensPlayer().name}); logLine(lensPlayer(),'flagged a Legacy',t); }
+  finishLegacy();
+}
+
+/* ================= AI turns (live model) ================= */
+async function aiTakeTurn(){
+  const p=currentPlayer();
+  if(p.kind!=='ai') return;
+  _aiBusy=true;
+  const banner=document.getElementById('promptBanner');
+  banner.innerHTML = `<div class="prompt ai"><div class="who">${esc(p.name)}</div><div class="ask">taking their turn <span class="thinking"><i></i><i></i><i></i></span></div></div>`;
+  let step = S.phase==='focus' ? 'focus' : S.phase==='legacy' ? 'legacy' : 'add';
+  try{
+    const move = await aiMove(p, step);
+    applyAiMove(p, step, move);
+  }catch(e){
+    console.error(e);
+    toast('The AI player could not reach the model. You can enter its move by hand, or retry.');
+    offerManual(p, step);
+    return;
+  }
+}
+function serializeHistory(){
+  return S.periods.map((p,i)=>{
+    const evs=p.events.map(e=>{
+      const sc=e.scenes.map(s=>`      Scene [${s.tone}] Q:${s.question} A:${s.answer}`).join('\n');
+      return `    Event id=${e.id} [${e.tone}] "${e.title}" — ${e.desc}${sc?'\n'+sc:''}`;
+    }).join('\n');
+    return `Period id=${p.id} #${i} [${p.tone}] "${p.title}"${p.bookend?' ('+p.bookend+' bookend)':''} — ${p.desc}${evs?'\n'+evs:''}`;
+  }).join('\n');
+}
+function aiMove(player, step){
+  const idsPeriods = S.periods.map((p,i)=>`${p.id}(#${i} "${p.title}")`).join(', ');
+  const idsEvents = S.periods.flatMap(p=>p.events.map(e=>`${e.id}(in "${p.title}": "${e.title}")`)).join(', ') || 'none yet';
+  const pal = `YES: ${S.palette.yes.join('; ')||'(open)'}\nNO: ${S.palette.no.join('; ')||'(open)'}`;
+  const common = `You are "${player.name}", a player in a game of Microscope — a game where players build a fictional history out of chronological order, with no discussion and no vetoing of each other's contributions.
+
+THE BIG PICTURE (the agreed arc of all history): ${S.bigPicture}
+
+PALETTE (hard constraints — never violate):
+${pal}
+
+HISTORY SO FAR (chronological; ids are for targeting):
+${serializeHistory()}
+
+Rules for your contribution:
+- Honor the Palette absolutely. Respect everything already established; never contradict or overwrite it.
+- Be evocative but concise. Invent concrete, specific names and details. Avoid modern clichés.
+- A "Light" tone shows something hopeful, humane, or bright; "Dark" shows something grim, cruel, or tragic.
+- Output ONLY a single minified JSON object, no markdown, no commentary.`;
+
+  let task;
+  if(step==='focus'){
+    task = `\n\nYOUR TASK: You hold the Lens this round. Choose a Focus — a lens the whole round will explore (a person, place, institution, bloodline, technology, belief, object, border, or an open question). It should open fertile ground given the history so far.\nReturn JSON: {"kind":"focus","focus":"<short focus phrase>"}`;
+  } else if(step==='legacy'){
+    task = `\n\nYOUR TASK: Close the round. Flag a Legacy — a specific thread already present in the history that deserves to be revisited later.\nReturn JSON: {"kind":"legacy","legacy":"<the thread to revisit>"}`;
+  } else {
+    task = `\n\nThe Focus this round is: "${S.focus}". Make ONE addition that touches this Focus.
+Choose the form that best deepens the history:
+- "period": a new span of time. Specify placement: "start" (before all), "end" (after all), or "after" with afterPeriodId.
+- "event": something that happened inside a Period. Give targetPeriodId.
+- "scene": a specific moment answering a question, inside an Event. Give targetPeriodId and (if one fits) targetEventId; provide question, answer, setting.
+Available Period ids: ${idsPeriods}
+Available Event ids: ${idsEvents}
+Return JSON shaped like ONE of:
+{"kind":"add","form":"period","title":"...","description":"...","tone":"light|dark","placement":"start|end|after","afterPeriodId":"<id or empty>"}
+{"kind":"add","form":"event","title":"...","description":"...","tone":"light|dark","targetPeriodId":"<id>"}
+{"kind":"add","form":"scene","question":"...","answer":"...","setting":"...","tone":"light|dark","targetPeriodId":"<id>","targetEventId":"<id or empty>"}`;
+  }
+  return callModel(common+task);
+}
+async function callModel(prompt){
+  const res = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ model:"claude-sonnet-4-6", max_tokens:1000, messages:[{role:"user",content:prompt}] })
+  });
+  const data = await res.json();
+  const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  const clean = text.replace(/```json/g,'').replace(/```/g,'').trim();
+  const start=clean.indexOf('{'), end=clean.lastIndexOf('}');
+  return JSON.parse(clean.slice(start, end+1));
+}
+function applyAiMove(player, step, move){
+  _aiBusy=false;
+  document.getElementById('promptBanner').innerHTML='';
+  if(step==='focus'){
+    finishFocus(move.focus||'(the Lens stayed silent)');
+  } else if(step==='legacy'){
+    if(move.legacy){ S.legacies.push({id:uid(), text:move.legacy, author:player.name}); logLine(player,'flagged a Legacy',move.legacy); }
+    finishLegacy();
+  } else {
+    const form=move.form;
+    if(form==='period'){
+      addPeriodAt(move.placement||'after', move.afterPeriodId||null, move, player.name);
+    } else if(form==='event'){
+      addEvent(move.targetPeriodId, move, player.name);
+    } else {
+      addScene(move.targetPeriodId, move.targetEventId||null, move, player.name);
+    }
+    advanceTurn();
+  }
+}
+function offerManual(player, step){
+  _aiBusy=false;
+  document.getElementById('promptBanner').innerHTML=
+   `<div class="prompt ai"><div class="who">${esc(player.name)}</div>
+    <div class="ask">Couldn't reach the model. Take this turn on the AI's behalf, or retry.</div>
+    <button class="btn" onclick="aiTakeTurn()">Retry</button>
+    <button class="btn btn-gold" onclick="manualForAi('${step}')">Enter manually</button></div>`;
+}
+function manualForAi(step){
+  // let a human stand in for the AI using the normal modals
+  const p=currentPlayer();
+  const orig=p.kind; p.kind='human';
+  if(step==='focus') openFocusInput();
+  else if(step==='legacy') openLegacyInput();
+  else openAdd('period',{where:'after'});
+  // restore kind after the modal closes via submit paths (handled by re-render)
+  window._restoreKind = ()=>{ p.kind=orig; };
+}
+
+/* ================= suggestions — Claude as a muse ================= */
+function setModalTone(tone){
+  window._modalTone=tone;
+  document.querySelectorAll('.modal .tone-choose .seg').forEach(b=>b.dataset.on=(b.dataset.tone===tone));
+}
+function fillModalFields(kind, data){
+  if(!data) return;
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el&&v!=null) el.value=v; };
+  if(kind==='period'||kind==='event'){ set('m_title',data.title); set('m_desc',data.description); }
+  else if(kind==='scene'){ set('m_title',data.question); set('m_setting',data.setting); set('m_answer',data.answer); }
+  else if(kind==='focus'){ set('m_focus',data.focus); }
+  else if(kind==='legacy'){ set('m_leg',data.legacy); }
+  if(data.tone==='light'||data.tone==='dark') setModalTone(data.tone);
+}
+function suggestBase(){
+  const focus = S.focus ? `The current Focus is "${S.focus}". The idea must touch it.` : `No Focus is set yet.`;
+  return `You are helping a player of Microscope who is momentarily stuck for an idea. Suggest ONE evocative, specific contribution that fits the history so far and never violates the Palette. Invent concrete names and details; avoid clichés and modern anachronisms. Output ONLY a single minified JSON object, no prose.\n\nBIG PICTURE: ${S.bigPicture}\nPALETTE YES: ${S.palette.yes.join('; ')||'(open)'}\nPALETTE NO: ${S.palette.no.join('; ')||'(open)'}\n\nHISTORY SO FAR (chronological):\n${serializeHistory()}\n\n${focus}\n\n`;
+}
+let SUGGEST_N = 4; // how many options per batch (player-adjustable)
+function labelOf(kind,o){
+  return kind==='scene'?o.question : kind==='focus'?o.focus : kind==='legacy'?o.legacy : (kind==='move'?(o.form==='scene'?o.question:o.title):o.title);
+}
+function suggestTask(kind, n, exclude){
+  n = n || SUGGEST_N;
+  const ex=(exclude&&exclude.length)?`Do NOT repeat or lightly reword any of these already-suggested options: ${exclude.map(x=>'"'+x+'"').join(', ')}. `:'';
+  const b=suggestBase()+`Give exactly ${n} distinct options as an "options" array. Make them genuinely different from one another in direction and tone. Keep every "description" and scene "answer" to a short phrase — at most about 12 words. ${ex}Output ONLY minified JSON.\n`;
+  if(kind==='period') return b+`Each option is a new Period (a span of time), shaped {"title":"...","description":"...","tone":"light|dark"}. JSON: {"options":[ ${n} such objects ]}`;
+  if(kind==='event')  return b+`Each option is an Event within a period, shaped {"title":"...","description":"...","tone":"light|dark"}. JSON: {"options":[ ${n} such objects ]}`;
+  if(kind==='scene')  return b+`Each option is a Scene, shaped {"question":"...","answer":"...","setting":"...","tone":"light|dark"} with a SHORT answer. JSON: {"options":[ ${n} such objects ]}`;
+  if(kind==='focus')  return b+`Each option is a Focus, shaped {"focus":"..."}. JSON: {"options":[ ${n} such objects ]}`;
+  if(kind==='legacy') return b+`Each option is a Legacy — a thread already present worth revisiting — shaped {"legacy":"..."}. JSON: {"options":[ ${n} such objects ]}`;
+  if(kind==='move'){
+    const idsPeriods=S.periods.map((p,i)=>`${p.id}(#${i} "${p.title}")`).join(', ');
+    const idsEvents=S.periods.flatMap(p=>p.events.map(e=>`${e.id}("${e.title}")`)).join(', ')||'none';
+    return b+`Each option is the best single contribution touching the Focus — you choose its form. Keep descriptions and answers short.\nPeriod ids: ${idsPeriods}\nEvent ids: ${idsEvents}\nEach option is ONE of these shapes:\n{"form":"period","title":"...","description":"...","tone":"light|dark","placement":"start|end|after","afterPeriodId":"<id or empty>"}\n{"form":"event","title":"...","description":"...","tone":"light|dark","targetPeriodId":"<id>"}\n{"form":"scene","question":"...","answer":"...","setting":"...","tone":"light|dark","targetPeriodId":"<id>","targetEventId":"<id or empty>"}\nJSON: {"options":[ ${n} such objects ]}`;
+  }
+  return b;
+}
+async function getSuggestions(kind, n, exclude){
+  const d=await callModel(suggestTask(kind, n, exclude));
+  let opts = Array.isArray(d) ? d : (d && Array.isArray(d.options) ? d.options : (d ? [d] : []));
+  return opts;
+}
+function dedupAppend(kind, existing, incoming){
+  const seen=new Set(existing.map(o=>(labelOf(kind,o)||'').trim().toLowerCase()));
+  const out=existing.slice();
+  incoming.forEach(o=>{ const k=(labelOf(kind,o)||'').trim().toLowerCase(); if(k && !seen.has(k)){ seen.add(k); out.push(o); } });
+  return out;
+}
+async function withThinking(btn, fn){
+  const old=btn.innerHTML; btn.disabled=true;
+  btn.innerHTML=`thinking <span class="thinking-inline"><i></i><i></i><i></i></span>`;
+  try{ await fn(); }
+  catch(e){ toast('Could not reach the model for a suggestion. Try again in a moment.'); }
+  finally{ btn.disabled=false; btn.innerHTML=old; }
+}
+function suggestOptions(kind, btn){
+  withThinking(btn, async ()=>{
+    const opts=await getSuggestions(kind, SUGGEST_N);
+    window._pick={kind, opts, selected:null};
+    renderPicker();
+  });
+}
+function countSelect(onchangeFn){
+  const vals=[3,4,5,6,8,10];
+  return `<span class="foot-count">per batch
+    <select onchange="${onchangeFn}">${vals.map(v=>`<option value="${v}" ${v===SUGGEST_N?'selected':''}>${v}</option>`).join('')}</select>
+  </span>`;
+}
+function renderPicker(){
+  const mount=document.getElementById('suggestPicker'); if(!mount) return;
+  const p=window._pick||{}; const {kind,opts}=p;
+  if(!opts||!opts.length){ mount.innerHTML=`<div class="picker-empty">No suggestions came back — try again.</div>`; return; }
+  const items=opts.map((o,i)=>{
+    const label = labelOf(kind,o);
+    const sub   = kind==='scene'?o.answer : (kind==='period'||kind==='event')?o.description : '';
+    const sel = (p.selected!=null && (labelOf(kind,o)||'').trim().toLowerCase()===p.selected) ? ' sel':'';
+    return `<button type="button" class="opt${sel}" data-i="${i}" onclick="pickSuggestion(${i})">
+      <div class="opt-t">${esc(label||'')}</div>
+      ${sub?`<div class="opt-d">${esc(sub)}</div>`:''}
+      ${o.tone?`<span class="tone-pill pill-${o.tone}">${o.tone}</span>`:''}
+    </button>`;
+  }).join('');
+  mount.innerHTML=`<div class="picker">${items}</div>
+    <div class="picker-foot">
+      <button type="button" class="btn suggest sm" onclick="moreOptions(this)">✦ More options</button>
+      ${countSelect('SUGGEST_N=+this.value')}
+    </div>`;
+}
+function moreOptions(btn){
+  const p=window._pick; if(!p) return;
+  withThinking(btn, async ()=>{
+    const exclude=p.opts.map(o=>labelOf(p.kind,o)).filter(Boolean);
+    const more=await getSuggestions(p.kind, SUGGEST_N, exclude);
+    p.opts=dedupAppend(p.kind, p.opts, more);
+    renderPicker();
+  });
+}
+function pickSuggestion(i){
+  const p=window._pick||{}; const o=(p.opts||[])[i]; if(!o) return;
+  fillModalFields(p.kind,o);
+  p.selected=(labelOf(p.kind,o)||'').trim().toLowerCase();
+  document.querySelectorAll('#suggestPicker .opt').forEach(el=>el.classList.remove('sel'));
+  const chosen=document.querySelector('#suggestPicker .opt[data-i="'+i+'"]'); if(chosen) chosen.classList.add('sel');
+}
+
+/* banner "stuck?" — full moves, same browse-more behavior */
+function suggestMoveChooser(btn){
+  withThinking(btn, async ()=>{
+    const opts=await getSuggestions('move', SUGGEST_N);
+    if(!opts.length){ toast('No suggestions came back — try again.'); return; }
+    window._move={opts};
+    showModal(`
+      <h2>Ways in</h2>
+      <div class="sub">Pick one to open it prefilled — you can still edit before you set it down. Pull more until one feels like yours.</div>
+      <div id="movePicker"></div>
+    `);
+    renderMovePicker();
+  });
+}
+function renderMovePicker(){
+  const mount=document.getElementById('movePicker'); if(!mount) return;
+  const opts=(window._move&&window._move.opts)||[];
+  const items=opts.map((o,i)=>{
+    const label=o.form==='scene'?o.question:o.title;
+    const sub=o.form==='scene'?o.answer:o.description;
+    return `<button type="button" class="opt" onclick="pickMove(${i})">
+      <div class="opt-t">${esc(label||'')}</div>
+      ${sub?`<div class="opt-d">${esc(sub)}</div>`:''}
+      <span class="tone-pill pill-${o.tone||'light'}">${esc(o.form||'')} · ${esc(o.tone||'')}</span>
+    </button>`;}).join('');
+  mount.innerHTML=`<div class="picker">${items}</div>
+    <div class="picker-foot">
+      <button type="button" class="btn suggest sm" onclick="moreMoves(this)">✦ More options</button>
+      ${countSelect('SUGGEST_N=+this.value')}
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button></div>`;
+}
+function moreMoves(btn){
+  const m=window._move; if(!m) return;
+  withThinking(btn, async ()=>{
+    const exclude=m.opts.map(o=>labelOf('move',o)).filter(Boolean);
+    const more=await getSuggestions('move', SUGGEST_N, exclude);
+    m.opts=dedupAppend('move', m.opts, more);
+    renderMovePicker();
+  });
+}
+function pickMove(i){
+  const o=((window._move&&window._move.opts)||[])[i]; if(!o) return;
+  closeModal();
+  if(o.form==='event') openAdd('event',{periodId:o.targetPeriodId});
+  else if(o.form==='scene') openAdd('scene',{periodId:o.targetPeriodId,eventId:o.targetEventId||''});
+  else openAdd('period',{where:o.placement||'after',afterId:o.afterPeriodId||''});
+  setTimeout(()=>fillModalFields(o.form,o),40);
+}
+
+/* ================= weave the story ================= */
+function recapHTML(){
+  return S.periods.map(p=>`
+    <div class="recap-p ${p.tone}">
+      <div class="recap-pt">${esc(p.title)}</div>
+      <div class="recap-meta">${p.tone}${p.bookend?' · '+p.bookend+' bookend':''}</div>
+      ${p.desc?`<div style="font-size:13px;color:var(--bonedim);line-height:1.5">${esc(p.desc)}</div>`:''}
+      ${p.events.map(e=>`
+        <div class="recap-e"><span class="t">${esc(e.title)}</span>${e.desc?` — <span style="color:var(--bonedim)">${esc(e.desc)}</span>`:''}
+          ${e.scenes.map(s=>`<div class="recap-s">✦ ${esc(s.question||'')}${s.answer?` — ${esc(s.answer)}`:''}</div>`).join('')}
+        </div>`).join('')}
+    </div>`).join('');
+}
+async function weaveStory(){
+  if(!S){ return; }
+  const mount=document.getElementById('storyMount');
+  mount.innerHTML=`<div class="story-overlay"><div class="story-loading">Weaving the history into a story <span class="thinking-inline"><i></i><i></i><i></i></span></div></div>`;
+  const legacies=S.legacies.map(l=>l.text).join('; ')||'none noted';
+  const task=`You are the chronicler for a game of Microscope. Weave the fragments below into one flowing history, told in chronological order from the first Period to the last. Honor the light or dark tone of each part. Use the people and places already named; invent nothing that contradicts them, and add no moral or modern commentary. Write 4 to 7 vivid paragraphs.\n\nBIG PICTURE: ${S.bigPicture}\nTHREADS LEFT OPEN: ${legacies}\n\nHISTORY (chronological, with tones):\n${serializeHistory()}\n\nOutput ONLY minified JSON: {"title":"<an evocative title>","story":"<paragraph one>\\n\\n<paragraph two> ..."}`;
+  try{
+    const d=await callModel(task);
+    renderStory(d.title||S.bigPicture, d.story||'');
+  }catch(e){
+    mount.innerHTML=''; toast('Could not reach the model to weave the story. Try again in a moment.');
+  }
+}
+function renderStory(title, story){
+  window._story={title, story};
+  const paras=String(story).split(/\n\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');
+  document.getElementById('storyMount').innerHTML=`
+   <div class="story-overlay" onclick="if(event.target===this)closeStory()">
+     <div class="story-doc">
+       <div class="eyebrow">a history built in ${S.round} round${S.round>1?'s':''}</div>
+       <h1 class="story-title">${esc(title)}</h1>
+       <div class="story-bp">${esc(S.bigPicture)}</div>
+       <div class="story-prose">${paras}</div>
+       <div class="story-recap"><h3>The timeline</h3>${recapHTML()}</div>
+       <div class="story-actions">
+         <button class="btn" onclick="closeStory()">Close</button>
+         <button class="btn" onclick="copyStory()">Copy</button>
+         <button class="btn btn-gold" onclick="downloadStory()">Download .md</button>
+       </div>
+     </div>
+   </div>`;
+}
+function storyMarkdown(){
+  const s=window._story||{title:S.bigPicture,story:''};
+  let md=`# ${s.title}\n\n*${S.bigPicture}*\n\n${s.story}\n\n---\n\n## The timeline\n\n`;
+  S.periods.forEach(p=>{
+    md+=`### ${p.title}  _(${p.tone}${p.bookend?', '+p.bookend:''})_\n`;
+    if(p.desc) md+=`${p.desc}\n`;
+    p.events.forEach(e=>{
+      md+=`- **${e.title}**${e.desc?` — ${e.desc}`:''}\n`;
+      e.scenes.forEach(sc=>{ md+=`  - _${sc.question||''}_${sc.answer?` ${sc.answer}`:''}\n`; });
+    });
+    md+='\n';
+  });
+  return md;
+}
+function copyStory(){ try{ navigator.clipboard.writeText(storyMarkdown()); toast('Story copied to the clipboard.'); }catch(e){ toast('Copy failed — use Download instead.'); } }
+function downloadStory(){
+  try{
+    const blob=new Blob([storyMarkdown()],{type:'text/markdown'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download='microscope-history.md'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){ toast('Download not available here — use Copy instead.'); }
+}
+function closeStory(){ document.getElementById('storyMount').innerHTML=''; }
+
+/* ================= rendering ================= */
+function renderAll(){
+  if(!S) return;
+  document.getElementById('bpMini').textContent=S.bigPicture;
+  document.getElementById('roundNum').textContent=S.round;
+  document.getElementById('lensName').textContent=lensPlayer().name;
+  document.getElementById('focusVal').textContent=S.focus || '—';
+  renderIdentity();
+  renderTimeline(); renderPalette(); renderLegacies(); renderLog(); renderPrompt();
+}
+function renderIdentity(){
+  const bar=document.getElementById('identityBar');
+  if(!S || S.mode!=='shared'){ bar.classList.add('hide'); return; }
+  bar.classList.remove('hide');
+  document.getElementById('roomCode').textContent=S.code||'—';
+  const sel=document.getElementById('seatMine');
+  const humans=S.players.filter(p=>p.kind==='human');
+  const opts = humans.map(h=>`<option value="${esc(h.name)}" ${MYNAME===h.name?'selected':''}>${esc(h.name)}</option>`).join('')
+    + `<option value="" ${MYNAME===null?'selected':''}>host / watching</option>`;
+  sel.innerHTML=opts;
+}
+function toneClass(t){ return t==='dark'?'dark':'light'; }
+function authorTag(a){
+  const ai = S.players.find(p=>p.name===a && p.kind==='ai');
+  return `<div class="author ${ai?'':'human'}">by <b>${esc(a)}</b>${ai?' · ai':''}</div>`;
+}
+function renderTimeline(){
+  const tl=document.getElementById('timeline');
+  const canAdd = S.phase==='add' && currentPlayer().kind==='human' && mayAct(currentPlayer().name);
+  let html='';
+  S.periods.forEach((p,i)=>{
+    // insert point before each period (skip before very first bookend)
+    if(i>0 || !p.bookend){
+      if(canAdd) html += `<div class="insert"><button onclick="openAdd('period',{where:'${i===0?'start':'after'}',afterId:'${i>0?S.periods[i-1].id:''}'})">+ Period here</button></div>`;
+    }
+    html += `<div class="period ${toneClass(p.tone)}">
+      <div class="node-head">
+        <div class="node-title"><span class="t serif">${esc(p.title)}</span><span class="tone-pill pill-${toneClass(p.tone)}">${p.tone}</span></div>
+        ${p.desc?`<div class="node-desc">${esc(p.desc)}</div>`:''}
+        ${p.author&&p.author!=='—'?authorTag(p.author):'<div class="author" style="color:var(--faint)">bookend</div>'}
+      </div>
+      <div class="events">
+        ${p.events.map(e=>renderEvent(p,e,canAdd)).join('')}
+        ${canAdd?`<div class="addbar"><button onclick="openAdd('event',{periodId:'${p.id}'})">+ Event</button></div>`:''}
+      </div>
+    </div>`;
+  });
+  if(canAdd){
+    const last=S.periods[S.periods.length-1];
+    html += `<div class="insert"><button onclick="openAdd('period',{where:'after',afterId:'${S.periods[S.periods.length-2]?S.periods[S.periods.length-2].id:''}'})">+ Period near the end</button></div>`;
+  }
+  tl.innerHTML=html;
+}
+function renderEvent(p,e,canAdd){
+  return `<div class="event ${toneClass(e.tone)}">
+    <div class="node-title"><span class="t serif">${esc(e.title)}</span><span class="tone-pill pill-${toneClass(e.tone)}">${e.tone}</span></div>
+    ${e.desc?`<div class="node-desc">${esc(e.desc)}</div>`:''}
+    ${e.author?authorTag(e.author):''}
+    ${e.scenes.length?`<div class="scenes">${e.scenes.map(renderScene).join('')}</div>`:''}
+    ${canAdd?`<div class="addbar"><button onclick="openAdd('scene',{periodId:'${p.id}',eventId:'${e.id}'})">+ Scene</button></div>`:''}
+  </div>`;
+}
+function renderScene(s){
+  return `<div class="scene">
+    ${s.question?`<div class="q"><b>Question</b>${esc(s.question)}</div>`:''}
+    ${s.answer?`<div class="a">${esc(s.answer)}</div>`:''}
+    ${s.setting?`<div class="setting">${esc(s.setting)}</div>`:''}
+  </div>`;
+}
+function renderPalette(){
+  const mk=(arr,live,kind)=>arr.map((x,i)=>`<li>${esc(x)}${live?` <button class="x" style="float:right;background:none;border:none;color:var(--faint)" onclick="delPalLive('${kind}',${i})">×</button>`:''}</li>`).join('') || '<li style="color:var(--faint);border:none">— open —</li>';
+  document.getElementById('palYes').innerHTML=mk(S.palette.yes,true,'yes');
+  document.getElementById('palNo').innerHTML=mk(S.palette.no,true,'no');
+}
+function addPaletteLive(){
+  const k=document.getElementById('palKind2').value, t=document.getElementById('palText2').value.trim();
+  if(!t)return; S.palette[k].push(t); document.getElementById('palText2').value=''; logLine({name:'Table'},'added to the Palette',(k==='yes'?'Yes: ':'No: ')+t); saveState(); renderPalette(); renderLog();
+}
+function delPalLive(k,i){ S.palette[k].splice(i,1); saveState(); renderPalette(); }
+function renderLegacies(){
+  const ul=document.getElementById('legList'); const empty=document.getElementById('legEmpty');
+  if(!S.legacies.length){ ul.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  ul.innerHTML=S.legacies.map(l=>`<li>${esc(l.text)}<div class="by">— ${esc(l.author)}</div></li>`).join('');
+}
+function renderLog(){
+  const box=document.getElementById('log');
+  box.innerHTML=S.log.slice().reverse().map(l=>`<div class="l"><span class="tag">R${l.round} ·</span> <b>${esc(l.who)}</b> ${esc(l.what)}${l.detail?` — <span class="serif" style="color:var(--bonedim)">${esc(l.detail)}</span>`:''}</div>`).join('');
+}
+function renderPrompt(){
+  const b=document.getElementById('promptBanner');
+  const p=currentPlayer();
+  const act = mayAct(p.name);
+  const aiAllowed = (S.mode!=='shared') || (MYNAME===null); // host/loose drives AI seats
+  const canRound = canControlRound();
+  const waiting = (name,verb)=>`<div class="prompt"><div class="who">${esc(name)}</div><div class="waiting">waiting for ${esc(name)} to ${verb} <span class="thinking"><i></i><i></i><i></i></span></div></div>`;
+
+  if(S.phase==='focus'){
+    const passesUI = `<div class="passes-ctrl"><span class="k">Turns this round</span>${canRound?passesSelect():`<span class="passes-fixed">${passLabel()}</span>`}</div>`;
+    if(p.kind==='human'){
+      b.innerHTML = act
+        ? `<div class="prompt"><div class="who">${esc(p.name)}</div><div class="ask-col"><div class="ask">You hold the Lens. Set the Focus for round ${S.round}.</div>${passesUI}</div><button class="btn btn-gold" onclick="openFocusInput()">Set the Focus</button></div>`
+        : waiting(p.name,'set the Focus');
+    } else {
+      b.innerHTML = aiAllowed
+        ? `<div class="prompt ai"><div class="who">${esc(p.name)}</div><div class="ask-col"><div class="ask">holds the Lens and will choose the Focus.</div>${passesUI}</div><button class="btn btn-gold" onclick="aiTakeTurn()">▶ Let ${esc(p.name)} choose</button></div>`
+        : waiting(p.name,'choose the Focus');
+    }
+  } else if(S.phase==='add'){
+    const prog=roundProgress();
+    const morePass = canRound ? `<button type="button" class="btn sm addpass" onclick="addPass()">+ add a pass</button>` : '';
+    if(p.kind==='human'){
+      b.innerHTML = act
+        ? `<div class="prompt"><div class="who">${esc(p.name)}</div><div class="ask">Your turn. Add one Period, Event, or Scene touching <b style="color:var(--gold)">${esc(S.focus)}</b>. Use the + marks on the timeline. <span style="color:var(--faint)">${prog}</span></div><button class="btn suggest" onclick="suggestMoveChooser(this)">✦ Stuck? Suggest moves</button>${morePass}</div>`
+        : waiting(p.name,'take their turn');
+    } else {
+      b.innerHTML = aiAllowed
+        ? `<div class="prompt ai"><div class="who">${esc(p.name)}</div><div class="ask">will add to the Focus: <b style="color:var(--sap)">${esc(S.focus)}</b>. <span style="color:var(--faint)">${prog}</span></div><button class="btn btn-gold" onclick="aiTakeTurn()">▶ Let ${esc(p.name)} play</button>${morePass}</div>`
+        : waiting(p.name,'play their turn');
+    }
+  } else if(S.phase==='legacy'){
+    if(p.kind==='human'){
+      b.innerHTML = act
+        ? `<div class="prompt"><div class="who">${esc(p.name)}</div><div class="ask">Round ${S.round} is full. Flag a Legacy and pass the Lens.</div><button class="btn" onclick="skipLegacy()">Skip</button><button class="btn btn-gold" onclick="openLegacyInput()">Flag a Legacy</button></div>`
+        : waiting(p.name,'close the round');
+    } else {
+      b.innerHTML = aiAllowed
+        ? `<div class="prompt ai"><div class="who">${esc(p.name)}</div><div class="ask">closes the round with a Legacy.</div><button class="btn btn-gold" onclick="aiTakeTurn()">▶ Let ${esc(p.name)} close it</button></div>`
+        : waiting(p.name,'close the round');
+    }
+  }
+}
+
+/* ================= util ================= */
+function logLine(who,what,detail,tone){ S.log.push({round:S.round, who:who.name||who, what, detail:detail||'', tone}); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function showModal(html){ document.getElementById('modalMount').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function closeModal(){ document.getElementById('modalMount').innerHTML=''; if(window._restoreKind){window._restoreKind();window._restoreKind=null; renderAll();} }
+function toast(msg){ const m=document.getElementById('toastMount'); m.innerHTML=`<div class="toast">${esc(msg)}</div>`; setTimeout(()=>m.innerHTML='',4200); }
+
+/* ================= persistence + sync ================= */
+async function saveState(){
+  if(!S) return;
+  try{
+    if(S.mode==='shared'){
+      S.rev = (S.rev||0) + 1;
+      if(window.storage) await window.storage.set('table:'+S.code, JSON.stringify(S), true);
+    } else {
+      if(window.storage) await window.storage.set('game', JSON.stringify(S), false);
+    }
+  }catch(e){}
+}
+function startPolling(){
+  if(POLL){ clearInterval(POLL); POLL=null; }
+  if(!S || S.mode!=='shared' || !window.storage) return;
+  POLL = setInterval(async ()=>{
+    if(_aiBusy) return;
+    if(document.getElementById('modalMount').innerHTML) return; // don't clobber someone mid-type
+    try{
+      const r = await window.storage.get('table:'+S.code, true);
+      if(r && r.value){
+        const remote = JSON.parse(r.value);
+        if((remote.rev||0) > (S.rev||0)){ S = remote; renderAll(); }
+      }
+    }catch(e){}
+  }, 3000);
+}
+function stopPolling(){ if(POLL){ clearInterval(POLL); POLL=null; } }
+
+async function joinLoad(){
+  const err=document.getElementById('joinErr');
+  err.textContent='';
+  const code=(document.getElementById('joinCode').value||'').trim().toUpperCase();
+  if(!code){ err.textContent='Enter the room code first.'; return; }
+  if(!window.storage){ err.textContent='Joining only works inside Claude, on a page shared with you by the host.'; return; }
+  try{
+    const r=await window.storage.get('table:'+code, true);
+    if(!r||!r.value){ err.textContent='No table found for that code. Check it with your host.'; return; }
+    S=JSON.parse(r.value);
+    const humans=S.players.filter(p=>p.kind==='human');
+    const sel=document.getElementById('seatSelect');
+    sel.innerHTML = humans.map(h=>`<option value="${esc(h.name)}">${esc(h.name)}</option>`).join('')
+      + `<option value="">Watch only (spectator)</option>`;
+    document.getElementById('seatPick').classList.remove('hide');
+  }catch(e){ err.textContent='That table could not be read. Try again in a moment.'; }
+}
+function confirmSeat(){
+  const v=document.getElementById('seatSelect').value;
+  MYNAME = v || null;
+  document.getElementById('setup').classList.add('hide');
+  document.getElementById('game').classList.remove('hide');
+  startPolling();
+  renderAll();
+}
+function setMySeat(v){ MYNAME = v || null; renderAll(); }
+
+async function loadState(){
+  try{
+    if(window.storage){
+      const r=await window.storage.get('game');   // only same-screen games auto-resume
+      if(r&&r.value){ S=JSON.parse(r.value); if(!S.mode) S.mode='local';
+        document.getElementById('setup').classList.add('hide');
+        document.getElementById('game').classList.remove('hide');
+        renderAll(); return true; }
+    }
+  }catch(e){}
+  return false;
+}
+function requestReset(){
+  showModal(`
+    <h2>Start over?</h2>
+    <div class="sub">This clears the current history and returns to setup. This can't be undone.</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="resetGame()">Start over</button>
+    </div>
+  `);
+}
+async function resetGame(){
+  closeModal();
+  closeStory();
+  stopPolling();
+  try{
+    if(window.storage){
+      if(S && S.mode==='shared' && S.code) await window.storage.delete('table:'+S.code, true);
+      await window.storage.delete('game', false);
+    }
+  }catch(e){}
+  // wipe in-memory state (no page reload — it can be blocked in the sandbox)
+  S=null; MYNAME=null; POLL=null; _aiBusy=false;
+  window._pick=null; window._move=null; window._story=null;
+  setup.players=[]; setup.palette={yes:[],no:[]}; setup.bookTone={start:'light',end:'dark'};
+  hostMode='local'; hjMode='host'; SUGGEST_N=4;
+  // reset the setup form fields
+  ['bp','pname','startTitle','endTitle','palText','joinCode','joinErr','setupErr'].forEach(id=>{
+    const el=document.getElementById(id); if(el){ if('value' in el) el.value=''; if(id==='joinErr'||id==='setupErr') el.textContent=''; }
+  });
+  const pk=document.getElementById('palKind'); if(pk) pk.value='yes';
+  const sp=document.getElementById('seatPick'); if(sp) sp.classList.add('hide');
+  renderPlayers(); renderPaletteSetup();
+  // restore bookend tone segments to defaults (start Light, end Dark)
+  const groups=document.querySelectorAll('#setup .tone-choose');
+  if(groups[0]){ groups[0].children[0].dataset.on='true'; groups[0].children[1].dataset.on='false'; }
+  if(groups[1]){ groups[1].children[0].dataset.on='false'; groups[1].children[1].dataset.on='true'; }
+  setMode('local'); setHJ('host');
+  // swap views
+  document.getElementById('game').classList.add('hide');
+  document.getElementById('setup').classList.remove('hide');
+  window.scrollTo(0,0);
+}
+
+/* ================= boot ================= */
+(async function(){
+  renderPlayers(); renderPaletteSetup();
+  await loadState();
+})();
+</script>
