@@ -1101,13 +1101,11 @@ async function callModelText(prompt){
 function shorten(txt, maxSent){
   if(!txt) return txt;
   maxSent=maxSent||2;
-  let s=String(txt).trim();
-  const sentences=s.match(/[^.!?]+[.!?]+/g);           // only whole sentences (must end in . ! or ?)
-  if(sentences && sentences.length){
-    return sentences.slice(0,maxSent).join(' ').replace(/\s+/g,' ').trim();
-  }
-  // no sentence punctuation at all — leave the (already short) fragment as-is, just tidy it
-  return s.replace(/\s+/g,' ').trim();
+  let s=String(txt).replace(/\s+/g,' ').trim();
+  // sentences ending in . ! ? OR a final clause with no terminal punctuation
+  const parts=s.match(/[^.!?]+[.!?]+|\S[^.!?]*$/g);
+  if(!parts || parts.length<=maxSent) return s;   // already within budget → leave whole
+  return parts.slice(0,maxSent).map(x=>x.trim()).join(' ').trim();
 }
 function capWords(txt, max){
   if(!txt) return txt; txt=String(txt).replace(/\s+/g,' ').trim();
@@ -1116,11 +1114,11 @@ function capWords(txt, max){
 }
 function trimMove(move){
   if(!move) return move;
-  if(move.title) move.title=capWords(move.title,80);        // titles: cap length, never ellipsis
-  if(move.description) move.description=shorten(move.description,2); // 1–2 complete sentences
-  if(move.answer) move.answer=shorten(move.answer,1);              // one complete sentence
-  if(move.setting) move.setting=capWords(move.setting,90);
-  if(move.question) move.question=capWords(move.question,140);
+  if(move.title) move.title=capWords(move.title,90);       // titles: cap length, never ellipsis
+  if(move.description) move.description=shorten(move.description,2); // up to two complete sentences
+  if(move.answer) move.answer=shorten(move.answer,2);              // up to two complete sentences
+  if(move.setting) move.setting=capWords(move.setting,110);
+  if(move.question) move.question=capWords(move.question,160);
   return move;
 }
 function applyAiMove(player, step, move){
