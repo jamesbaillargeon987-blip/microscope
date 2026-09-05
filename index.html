@@ -127,6 +127,16 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif; font-weight:600; margin:0}
 .turnstate .v{color:var(--bone)}
 .turnstate .focus-v{color:var(--gold); font-family:'Fraunces',serif; font-size:14px; letter-spacing:0}
 .top-actions{display:flex; gap:8px}
+.top-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.resume-row{margin:-8px 0 20px}
+.tl-head{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+.tl-title{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--bonedim); flex:1}
+.collapse-btn{background:none; border:none; color:var(--bonedim); cursor:pointer; font-size:12px; padding:0 4px 0 0; line-height:1}
+.collapse-btn:hover{color:var(--gold)}
+.collapse-sum{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin-top:2px}
+.period.collapsed{padding-bottom:2px}
+.period.collapsed .node-head{padding-bottom:12px}
+
 
 /* ---------- MAIN GRID ---------- */
 #game{padding-bottom:80px}
@@ -322,6 +332,7 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif; font-weight:600; margin:0}
     <button class="seg" data-on="true" id="modeLocal" onclick="setMode('local')">Same screen</button>
     <button class="seg" id="modeShared" onclick="setMode('shared')">Shared table<span class="beta">beta</span></button>
   </div>
+  <div class="resume-row"><button class="btn sm" onclick="triggerLoad()">⤒ Resume a saved game (.json)</button></div>
 
   <div id="sharedOpts" class="shared-opts hide">
     <div class="hj-toggle">
@@ -438,15 +449,20 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif; font-weight:600; margin:0}
       </label>
     </div>
     <div class="top-actions">
+      <button class="btn btn-ghost" id="undoBtn" onclick="undoLast()" style="display:none">↩ Undo</button>
+      <button class="btn btn-ghost" id="storyBtn" onclick="viewStory()" style="display:none">✦ Story</button>
+      <button class="btn sm" onclick="saveGameFile()">⤓ Save</button>
+      <button class="btn sm" onclick="triggerLoad()">⤒ Load</button>
       <button class="btn btn-gold" onclick="weaveStory()">✦ Weave the story</button>
       <button class="btn btn-ghost" onclick="requestReset()">Reset</button>
+      <input type="file" id="loadFile" accept=".json,application/json" style="display:none" onchange="loadGameFile(this)"/>
     </div>
   </div></div>
 
   <div class="wrap">
     <div id="promptBanner"></div>
     <div class="grid">
-      <div id="timelineCol"><div class="timeline" id="timeline"></div></div>
+      <div id="timelineCol"><div class="tl-head"><span class="tl-title">Timeline</span><button class="btn sm" onclick="collapseAll()">Collapse all</button><button class="btn sm" onclick="expandAll()">Expand all</button></div><div class="timeline" id="timeline"></div></div>
       <div class="side">
         <div class="panel panel-players">
           <h3>Players<span class="edit-hint">tap to edit</span></h3>
@@ -611,6 +627,8 @@ function saveEditPlayer(){
 /* ---- multiplayer device state ---- */
 let MYNAME = null;      // the seat this device has claimed (null = host/loose/spectator)
 let HOST_CONTROL = false; // this device may act for and AI-roll ANY seat (host override)
+let COLLAPSED = new Set(); // device-local: collapsed period ids
+let undoStack = [];        // device-local: JSON snapshots for undo
 let POLL = null;        // polling interval handle
 let _aiBusy = false;    // pause polling while an AI turn is in flight
 let hostMode = 'local'; // 'local' | 'shared'
@@ -859,6 +877,7 @@ function skipLegacy(){
 
 /* ================= applying moves ================= */
 function addPeriodAt(where, afterId, data, author){
+  pushUndo();
   const p={id:uid(), title:data.title, desc:data.description||'', tone:data.tone||'light', author, events:[]};
   const n=S.periods.length, lo=1, hi=Math.max(1,n-1); // new Periods always land between the bookends
   let idx;
@@ -875,12 +894,14 @@ function addPeriodAt(where, afterId, data, author){
 function placedLabel(){ return S.phase==='firstpass' ? 'seed' : ('R'+S.round); }
 function passTurn(){
   if(!S || _aiBusy) return;
+  pushUndo();
   logLine(currentPlayer(), 'passed', '');
   if(S.phase==='firstpass') advanceFirstPass();
   else if(S.phase==='legacy') finishLegacy();
   else advanceTurn();
 }
 function addEvent(periodId, data, author, beforeEventId){
+  pushUndo();
   let p=S.periods.find(x=>x.id===periodId);
   if(!p) p=S.periods.find(x=>!x.bookend) || S.periods[0]; // fallback: never lose a turn to a bad id
   if(!p) return;
@@ -895,6 +916,7 @@ function addScene(periodId, eventId, data, author){
   if(eventId){ for(const p of S.periods){ const e=p.events.find(x=>x.id===eventId); if(e){ev=e;break;} } }
   if(!ev && periodId){ const p=S.periods.find(x=>x.id===periodId); if(p){ if(!p.events.length){ p.events.push({id:uid(),title:'—',desc:'',tone:data.tone||'light',author,scenes:[]}); } ev=p.events[p.events.length-1]; } }
   if(!ev) return;
+  pushUndo();
   const sc={id:uid(), question:data.question||'', answer:data.answer||'', setting:data.setting||'', tone:data.tone||'light', author, placed:placedLabel()};
   ev.scenes.push(sc); S.lastAddedId=sc.id;
   logLine({name:author}, 'played a Scene', data.question||data.answer||'', data.tone);
@@ -1358,6 +1380,7 @@ Then a blank line, then the story in paragraphs separated by blank lines.`;
     if(m){ title=m[1].split('\n')[0].trim(); story=raw.replace(/.*TITLE:.*(\n)?/i,'').trim(); }
     story=story.replace(/^\s*-{2,}\s*/,'').trim();
     if(!story) story=raw;
+    S.story={title, story}; saveState();
     renderStory(title, story);
   }catch(e){
     mount.innerHTML=`<div class="story-overlay" onclick="if(event.target===this)closeStory()">
@@ -1411,6 +1434,54 @@ function downloadStory(){
   }catch(e){ toast('Download not available here — use Copy instead.'); }
 }
 function closeStory(){ document.getElementById('storyMount').innerHTML=''; }
+function viewStory(){ if(S&&S.story&&S.story.story) renderStory(S.story.title, S.story.story); else toast('No story yet — weave one first.'); }
+
+/* ---- save / load a game to a file ---- */
+function saveGameFile(){
+  if(!S){ return; }
+  try{
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const base=(S.bigPicture||'microscope').slice(0,32).replace(/[^\w -]+/g,'').trim().replace(/\s+/g,'-')||'microscope';
+    const a=document.createElement('a'); a.href=url; a.download=base+'.microscope.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Game saved to a file.');
+  }catch(e){ toast('Could not save the file here.'); }
+}
+function triggerLoad(){ const el=document.getElementById('loadFile'); if(el) el.click(); }
+function loadGameFile(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data||!Array.isArray(data.periods)||!Array.isArray(data.players)) { toast('That file is not a saved game.'); return; }
+      S=data; S.mode='local'; S.code=null; MYNAME=null; HOST_CONTROL=false; undoStack=[]; COLLAPSED=new Set();
+      document.getElementById('setup').classList.add('hide');
+      document.getElementById('game').classList.remove('hide');
+      renderAll();
+      toast('Game loaded.');
+    }catch(e){ toast('Could not read that file.'); }
+  };
+  r.readAsText(file); input.value='';
+}
+
+/* ---- collapse / expand periods (view only) ---- */
+function toggleCollapse(pid){ if(COLLAPSED.has(pid)) COLLAPSED.delete(pid); else COLLAPSED.add(pid); renderTimeline(); }
+function collapseAll(){ if(S) S.periods.forEach(p=>COLLAPSED.add(p.id)); renderTimeline(); }
+function expandAll(){ COLLAPSED.clear(); renderTimeline(); }
+
+/* ---- undo ---- */
+function pushUndo(){ try{ undoStack.push(JSON.stringify(S)); if(undoStack.length>40) undoStack.shift(); }catch(e){} }
+function undoLast(){
+  if(!undoStack.length){ toast('Nothing to undo.'); return; }
+  try{ S=JSON.parse(undoStack.pop()); saveState(); renderAll(); toast('Undid last change.'); }catch(e){ toast('Undo failed.'); }
+}
+function renderToolbar(){
+  const u=document.getElementById('undoBtn'); if(u) u.style.display=undoStack.length?'':'none';
+  const s=document.getElementById('storyBtn'); if(s) s.style.display=(S&&S.story&&S.story.story)?'':'none';
+}
 
 /* ================= rendering ================= */
 function renderAll(){
@@ -1421,6 +1492,7 @@ function renderAll(){
   document.getElementById('lensName').textContent = seeding ? '—' : lensPlayer().name;
   document.getElementById('focusVal').textContent = seeding ? 'first pass' : (S.focus || '—');
   renderIdentity();
+  renderToolbar();
   renderPlayerPanel();
   renderTimeline(); renderPalette(); renderLegacies(); renderLog(); renderPrompt();
 }
@@ -1503,6 +1575,7 @@ function editItem(id){
 function pickEditItemTone(btn){ window._editItemTone=btn.dataset.tone; [...btn.parentNode.children].forEach(x=>x.dataset.on='false'); btn.dataset.on='true'; }
 function saveEditItem(){
   const f=findItem(window._editItemId); if(!f){ closeModal(); return; }
+  pushUndo();
   const it=f.item;
   if(f.kind==='scene'){
     it.question=(document.getElementById('ei_q').value||'').trim();
@@ -1518,6 +1591,7 @@ function saveEditItem(){
 function armDeleteItem(btn){ if(!window._delArm){ window._delArm=true; btn.textContent='Really delete?'; return; } deleteItem(); }
 function deleteItem(){
   const f=findItem(window._editItemId); if(!f){ closeModal(); return; }
+  pushUndo();
   if(f.kind==='period'){ if(f.item.bookend){ closeModal(); return; } S.periods=S.periods.filter(p=>p!==f.item); }
   else if(f.kind==='event'){ f.period.events=f.period.events.filter(e=>e!==f.item); }
   else { f.event.scenes=f.event.scenes.filter(s=>s!==f.item); }
@@ -1541,16 +1615,18 @@ function renderTimeline(){
     if(i>0 || !p.bookend){
       if(canAdd) html += `<div class="insert"><button onclick="openAdd('period',{where:'${i===0?'start':'after'}',afterId:'${i>0?S.periods[i-1].id:''}'})">+ Period here</button></div>`;
     }
-    html += `<div class="period ${toneClass(p.tone)}${isNewClass(p)}">
+    const collapsed=COLLAPSED.has(p.id);
+    const evCount=p.events.length, scCount=p.events.reduce((n,e)=>n+e.scenes.length,0);
+    html += `<div class="period ${toneClass(p.tone)}${isNewClass(p)}${collapsed?' collapsed':''}">
       <div class="node-head">
-        <div class="node-title"><span class="t serif">${esc(p.title)}</span><span class="tone-pill pill-${toneClass(p.tone)}">${p.tone}</span>${placedBadge(p)}${editBtn(p.id,p.author)}</div>
-        ${p.desc?`<div class="node-desc">${esc(p.desc)}</div>`:''}
-        ${p.author&&p.author!=='—'?authorTag(p.author):'<div class="author" style="color:var(--faint)">bookend</div>'}
+        <div class="node-title"><button class="collapse-btn" onclick="toggleCollapse('${p.id}')" title="${collapsed?'Expand':'Collapse'}">${collapsed?'▸':'▾'}</button><span class="t serif">${esc(p.title)}</span><span class="tone-pill pill-${toneClass(p.tone)}">${p.tone}</span>${placedBadge(p)}${editBtn(p.id,p.author)}</div>
+        ${(!collapsed && p.desc)?`<div class="node-desc">${esc(p.desc)}</div>`:''}
+        ${collapsed?`<div class="collapse-sum">${evCount} event${evCount!==1?'s':''}${scCount?`, ${scCount} scene${scCount!==1?'s':''}`:''}</div>`:(p.author&&p.author!=='—'?authorTag(p.author):'<div class="author" style="color:var(--faint)">bookend</div>')}
       </div>
-      <div class="events">
+      ${collapsed?'':`<div class="events">
         ${p.events.map((e,i)=>`${canAdd?`<div class="ev-insert"><button onclick="openAdd('event',{periodId:'${p.id}',beforeEventId:'${e.id}'})">+ Event here</button></div>`:''}${renderEvent(p,e,canAdd,allowScene,i+1)}`).join("")}
         ${canAdd?`<div class="addbar"><button onclick="openAdd('event',{periodId:'${p.id}'})">+ Event${p.events.length?' at end':''}</button></div>`:''}
-      </div>
+      </div>`}
     </div>`;
   });
   if(canAdd){
@@ -1784,7 +1860,7 @@ async function resetGame(){
     }
   }catch(e){}
   // wipe in-memory state (no page reload — it can be blocked in the sandbox)
-  S=null; MYNAME=null; HOST_CONTROL=false; POLL=null; _aiBusy=false;
+  S=null; MYNAME=null; HOST_CONTROL=false; POLL=null; _aiBusy=false; undoStack=[]; COLLAPSED=new Set();
   window._pick=null; window._move=null; window._story=null;
   setup.players=[]; setup.palette={yes:[],no:[]}; setup.bookTone={start:'light',end:'dark'};
   hostMode='local'; hjMode='host'; SUGGEST_N=4;
